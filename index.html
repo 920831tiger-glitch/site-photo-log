@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工地拍照紀錄</title>
+<meta name="theme-color" content="#22343d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eceae4,#131618);--card:light-dark(#ffffff,#1f2428);--ink:light-dark(#1b1d1f,#f1efe9);--mut:light-dark(#62666b,#a3a8ad);
+--line:light-dark(#d9d6ce,#323a40);--acc:light-dark(#e2530a,#ff7a2e);--accInk:#fff;--top:light-dark(#22343d,#0d1418);--soft:light-dark(#fbe3d4,#3a2518)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Noto Sans TC","Noto Sans CJK TC",sans-serif;overflow-x:clip;padding-bottom:120px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font-size:16px;min-height:48px;width:100%;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card)}
+header{background:var(--top);color:#fff;padding:14px 16px 16px}
+.hrow{display:flex;align-items:center;gap:10px;max-width:900px;margin:auto}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:900;flex:1}
+.site{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;max-width:60%}
+.site span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{max-width:900px;margin:8px auto 0;font-size:13px;opacity:.8}
+main{max-width:900px;margin:auto;padding:12px 16px}
+.tools{display:flex;gap:8px;align-items:center}
+.tools input{flex:1}
+.ghost{border:1.5px solid var(--line);background:var(--card);font-weight:700;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:99px;min-height:40px;padding:0 14px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.new{border-style:dashed;color:var(--acc);border-color:var(--acc);font-weight:700}
+h2{font-size:17px;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:13px;color:var(--mut);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ph{position:relative;background:var(--card);border-radius:12px;overflow:hidden;padding:0;min-height:0;text-align:start;display:block;width:100%}
+.ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--line)}
+.ph .nm{display:block;font-size:13px;line-height:1.3;padding:6px 8px 8px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:calc(1.3em*2 + 14px)}
+.badge{position:absolute;top:6px;left:6px;background:var(--acc);color:var(--accInk);font-size:12px;font-weight:700;border-radius:8px;padding:1px 7px}
+.up{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;border-radius:8px;padding:1px 7px}
+.ph[aria-pressed=true]{outline:3px solid var(--acc)}
+.ph[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:900}
+.grp{background:var(--card);border-radius:16px;padding:10px;margin-bottom:10px;border-left:6px solid var(--acc)}
+.grp .gh{display:flex;align-items:center;gap:8px;width:100%;padding:2px 4px 8px;min-height:40px;text-align:start}
+.grp .gh b{flex:1;font-size:16px}
+.grp .gh small{color:var(--mut);font-size:13px}
+.grp .row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(110px,32%);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.grp .row .ph{scroll-snap-align:start;background:var(--bg)}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:28px 20px;text-align:center;color:var(--mut);margin-top:16px}
+.empty b{display:block;color:var(--ink);font-size:19px;margin-bottom:6px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;font-size:14px}
+.steps div{background:var(--card);border-radius:12px;padding:12px 8px;color:var(--ink)}
+.steps svg{display:block;margin:0 auto 6px;color:var(--acc)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:900px;margin:auto;display:flex;gap:8px}
+.shoot{flex:1;background:var(--acc);color:var(--accInk);font-weight:900;font-size:19px;min-height:60px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:10px}
+.alt{border:1.5px solid var(--line);font-weight:700;min-height:60px;border-radius:16px;display:flex;align-items:center;gap:6px}
+.sel{flex:1;display:flex;gap:8px;overflow-x:auto}
+.sel button{flex:none;border:1.5px solid var(--line);font-weight:700}
+.sel .pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:94vh;border-radius:20px 20px 0 0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.sh{padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.sh h3{margin:0;font-size:19px;display:flex;justify-content:space-between;align-items:center}
+.sh h3 button{font-size:15px;color:var(--mut);font-weight:500}
+.prev{width:100%;max-height:38vh;object-fit:contain;border-radius:12px;background:#000;display:block}
+.lab{font-size:14px;font-weight:700;color:var(--mut);margin-bottom:6px;display:block}
+.inrow{display:flex;gap:8px}
+.mic{flex:none;width:52px;border:1.5px solid var(--line);display:grid;place-items:center;padding:0}
+.mic[data-on=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.partial{font-size:13px;color:var(--mut);min-height:0}
+.meta{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}
+.meta a{color:var(--acc);font-weight:700}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1;font-weight:700;min-height:52px}
+.pri{background:var(--acc);color:var(--accInk)}
+.sec{border:1.5px solid var(--line)}
+.danger{color:#c62828;border:1.5px solid currentColor}
+.step{display:flex;align-items:center;gap:8px}
+.step button{border:1.5px solid var(--line);width:48px;padding:0;font-size:20px}
+.step output{min-width:3em;text-align:center;font-weight:700}
+.opts{display:grid;gap:8px}
+.opts label{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
+.opts input{width:22px;min-height:22px;accent-color:var(--acc)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:8px;align-items:center;z-index:20;max-width:calc(100% - 24px);box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.toast button{background:var(--acc);color:#fff;font-weight:700;white-space:nowrap}
+.note{font-size:12px;color:var(--mut)}
+.big{width:100%;border-radius:12px;display:block;background:#000;max-height:50vh;object-fit:contain}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>工地拍照紀錄</h1>
+    <button class="site" id="siteBtn" aria-label="切換工地"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg><span id="siteName">選擇工地</span></button>
+  </div>
+  <div class="status" id="status">載入中…</div>
+</header>
+
+<main>
+  <div class="tools">
+    <input id="q" type="search" placeholder="搜尋照片名稱或群組" aria-label="搜尋">
+    <button class="ghost" id="selBtn">選取</button>
+  </div>
+  <div class="chips" id="dates"></div>
+  <div id="list"></div>
+</main>
+
+<div class="bar">
+  <div class="in" id="barMain">
+    <button class="shoot" id="shootBtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍照</button>
+    <button class="alt" id="pickBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 5 5 3-3 5 5"/></svg>相簿</button>
+    <button class="alt" id="expBtn" aria-label="匯出 ZIP"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>匯出</button>
+  </div>
+  <div class="in hidden" id="barSel">
+    <div class="sel">
+      <button class="pri" id="sGroup">加入群組</button>
+      <button id="sUngroup">移出群組</button>
+      <button id="sExport">匯出</button>
+      <button id="sDel" class="danger">刪除</button>
+      <button id="sDone">完成</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="camIn" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="galIn" accept="image/*" multiple class="hidden">
+
+<!-- 命名 -->
+<dialog id="dName"><form class="sh" id="fName" method="dialog">
+  <h3><span id="nTitle">替這張照片命名</span><button type="button" id="nSkip">捨棄</button></h3>
+  <img class="prev" id="nPrev" alt="剛拍的照片">
+  <div class="meta" id="nMeta"></div>
+  <div><label class="lab" for="nName">名稱（拍的是什麼）</label>
+    <div class="inrow"><input id="nName" placeholder="例如：3F 東側梁柱鋼筋" autocomplete="off"><button type="button" class="mic" data-for="nName" aria-label="語音輸入"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <div class="partial" data-p="nName"></div></div>
+  <div><span class="lab">放進群組（同一地點的不同視角）</span>
+    <div class="chips" id="nGroups"></div>
+    <div class="inrow hidden" id="nNewRow"><input id="nNewGroup" placeholder="新群組名稱，例如：3F 東側柱 C5" autocomplete="off"><button type="button" class="mic" data-for="nNewGroup" aria-label="語音輸入群組名稱"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <div class="partial" data-p="nNewGroup"></div></div>
+  <div class="acts"><button class="pri" id="nSave" type="submit">儲存</button></div>
+</form></dialog>
+
+<!-- 照片詳細 -->
+<dialog id="dPhoto"><form class="sh" id="fPhoto" method="dialog">
+  <h3><span>照片資訊</span><button type="button" data-close>關閉</button></h3>
+  <img class="big" id="pImg" alt="照片">
+  <div class="meta" id="pMeta"></div>
+  <div><label class="lab" for="pName">名稱</label>
+    <div class="inrow"><input id="pName" autocomplete="off"><button type="button" class="mic" data-for="pName" aria-label="語音輸入"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <div class="partial" data-p="pName"></div></div>
+  <div><span class="lab">群組</span><div class="chips" id="pGroups"></div>
+    <input id="pNewGroup" class="hidden" placeholder="新群組名稱" autocomplete="off"></div>
+  <div id="pViewRow"><span class="lab">視角編號</span>
+    <div class="step"><button type="button" id="pVm" aria-label="減一">−</button><output id="pView">1</output><button type="button" id="pVp" aria-label="加一">+</button></div></div>
+  <div class="acts"><button type="button" class="danger" id="pDel">刪除</button><button class="pri" type="submit">儲存變更</button></div>
+</form></dialog>
+
+<!-- 群組選擇（多選用） -->
+<dialog id="dGroup"><form class="sh" id="fGroup" method="dialog">
+  <h3><span id="gTitle">加入群組</span><button type="button" data-close>取消</button></h3>
+  <div class="chips" id="gGroups" style="flex-wrap:wrap"></div>
+  <input id="gNew" class="hidden" placeholder="新群組名稱" autocomplete="off">
+  <div class="acts"><button class="pri" type="submit">確定</button></div>
+</form></dialog>
+
+<!-- 群組編輯 -->
+<dialog id="dGEdit"><form class="sh" id="fGEdit" method="dialog">
+  <h3><span>群組</span><button type="button" data-close>關閉</button></h3>
+  <div><label class="lab" for="geName">群組名稱</label><input id="geName" autocomplete="off"></div>
+  <div class="note">刪除群組不會刪掉照片，照片會變成未分組。</div>
+  <div class="acts"><button type="button" class="danger" id="geDel">刪除群組</button><button type="button" class="sec" id="geExp">匯出此群組</button><button class="pri" type="submit">儲存</button></div>
+</form></dialog>
+
+<!-- 工地 -->
+<dialog id="dSite"><form class="sh" id="fSite" method="dialog">
+  <h3><span>選擇工地</span><button type="button" data-close>關閉</button></h3>
+  <div class="opts" id="siteList"></div>
+  <div><label class="lab" for="siteNew">新增工地</label>
+    <div class="inrow"><input id="siteNew" placeholder="例如：信義區 A 案" autocomplete="off"><button class="pri" type="submit">新增</button></div></div>
+</form></dialog>
+
+<!-- 匯出 -->
+<dialog id="dExp"><form class="sh" id="fExp" method="dialog">
+  <h3><span>匯出 ZIP</span><button type="button" data-close>關閉</button></h3>
+  <div class="opts" id="expOpts"></div>
+  <div class="note">檔名格式：日期_群組_視角N_名稱.jpg，依「工地／日期」分資料夾，並附一份照片清單.csv。</div>
+  <div class="opts"><label><input type="checkbox" id="expShare">用分享傳出去（LINE、Email、雲端硬碟）而不是存到下載資料夾</label></div>
+  <div class="note" id="expMsg"></div>
+  <div class="acts"><button class="pri" type="submit" id="expGo">產生並下載</button></div>
+</form></dialog>
+
+<div class="toast hidden" id="toast" role="status"><span id="tMsg"></span><button id="tAct" class="hidden"></button></div>
+
+<script src="jszip.min.js" defer></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
+const dlabel=k=>{const w='日一二三四五六'[new Date(+k.slice(0,4),+k.slice(4,6)-1,+k.slice(6)).getDay()];return `${+k.slice(4,6)}/${+k.slice(6)}（${w}）`};
+const tlabel=t=>{const d=new Date(t);return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const ls={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+/* ---------- 狀態 ---------- */
+const S={mode:'loading',items:new Map(),pending:new Map(),site:ls.get('site',''),date:'all',q:'',sel:null,urls:new Map(),mem:new Map()};
+const photos=()=>{const a=[];for(const x of S.items.values())if(x.kind==='photo')a.push(x);for(const p of S.pending.values())if(!S.items.has(p.rec.id))a.push({...p.rec,_pending:p.state});return a};
+const groups=()=>[...S.items.values()].filter(x=>x.kind==='group');
+const sites=()=>{const s=new Set();for(const x of S.items.values())if(x.site)s.add(x.site);if(S.site)s.add(S.site);return [...s]};
+const thumb=p=>S.urls.get(p.id+'t')||p.thumbUrl||S.urls.get(p.id+'f')||p.url||'';
+const full=p=>S.urls.get(p.id+'f')||p.url||thumb(p);
+
+/* ---------- 儲存層：手機本機 IndexedDB ---------- */
+let dict=null,idb=null;
+function openIdb(){return new Promise((ok,no)=>{const r=indexedDB.open('site-photo-log',1);r.onupgradeneeded=()=>{r.result.createObjectStore('items',{keyPath:'id'});r.result.createObjectStore('blobs')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const tx=(st,mode,fn)=>new Promise((ok,no)=>{const t=idb.transaction(st,mode);const r=fn(t.objectStore(st));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)});
+const Store={
+  async put(rec){if(idb)await tx('items','readwrite',s=>s.put(rec));S.items.set(rec.id,rec)},
+  async del(rec){if(idb){await tx('items','readwrite',s=>s.delete(rec.id));if(rec.kind==='photo')await tx('blobs','readwrite',s=>{s.delete(rec.id+'f');s.delete(rec.id+'t')})}S.items.delete(rec.id)},
+  async upload(rec,blob,tb){if(idb)await tx('blobs','readwrite',s=>{s.put(blob,rec.id+'f');s.put(tb,rec.id+'t')});else S.mem.set(rec.id,blob)},
+  async blob(p){return idb?tx('blobs','readonly',s=>s.get(p.id+'f')):S.mem.get(p.id)}
+};
+async function loadLocalUrls(){for(const p of photos()){for(const k of ['t','f']){if(S.urls.has(p.id+k))continue;const b=await tx('blobs','readonly',s=>s.get(p.id+k));if(b)S.urls.set(p.id+k,URL.createObjectURL(b))}}}
+
+async function boot(){
+  render();
+  dict=makeDict();setupDict();
+  try{idb=await openIdb();S.mode='local';const all=await tx('items','readonly',s=>s.getAll());S.items=new Map(all.map(x=>[x.id,x]));await loadLocalUrls();render();
+    let st='照片存在這支手機裡，記得定期匯出 ZIP 備份';
+    status(st);
+    try{navigator.storage?.persist?.().catch(()=>{});const e=await navigator.storage?.estimate?.();if(e?.usage>5e6)status(st+`（已用 ${(e.usage/1048576).toFixed(0)} MB）`)}catch{}}
+  catch{S.mode='none';idb=null;status('這個瀏覽器無法儲存資料，照片關閉頁面後會消失');render()}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+/* 手機定位：按拍照時開始抓，回來命名時用 */
+let fix=null;
+function locate(){
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(p=>{fix={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy),t:Date.now()};if(cur&&!cur.ex.lat&&cur.cam){cur.ex.lat=fix.lat;cur.ex.lng=fix.lng;cur.ex.acc=fix.acc;showMeta()}},()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+}
+/* 語音輸入（Chrome 內建） */
+function makeDict(){
+  const R=self.SpeechRecognition||self.webkitSpeechRecognition;if(!R)return null;
+  const h={p:()=>{},f:()=>{},s:()=>{}};let rec=null;
+  return{
+    onPartial:f=>h.p=f,onFinal:f=>h.f=f,onState:f=>h.s=f,
+    start(){rec=new R();rec.lang='zh-TW';rec.interimResults=true;rec.continuous=false;
+      rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?fin+=t:part+=t}if(part)h.p({text:part});if(fin)h.f({text:fin})};
+      rec.onend=()=>h.s({state:'idle'});
+      return new Promise((ok,no)=>{rec.onerror=e=>{h.s({state:'idle'});no({code:e.error==='not-allowed'?'not_granted':e.error})};rec.onstart=()=>{h.s({state:'listening'});ok()};rec.start()})},
+    stop(){try{rec?.stop()}catch{}return Promise.resolve()}
+  };
+}
+function status(t){$('status').textContent=t}
+
+/* ---------- EXIF：拍攝時間與 GPS ---------- */
+async function readExif(file){
+  try{
+    const v=new DataView(await file.slice(0,262144).arrayBuffer());
+    if(v.getUint16(0)!==0xFFD8)return{};
+    let o=2;
+    while(o<v.byteLength-10){const m=v.getUint16(o);if(m===0xFFE1&&v.getUint32(o+4)===0x45786966)return tiff(v,o+10);if((m&0xFF00)!==0xFF00)break;o+=2+v.getUint16(o+2)}
+  }catch{}
+  return{};
+}
+function tiff(v,t){
+  const le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+  const ifd=p=>{const n=u16(p),r={};for(let i=0;i<n;i++){const e=p+2+i*12;r[u16(e)]={count:u32(e+4),off:e+8}}return r};
+  const str=e=>{const p=e.count>4?t+u32(e.off):e.off;let s='';for(let i=0;i<e.count-1;i++)s+=String.fromCharCode(v.getUint8(p+i));return s};
+  const rat=(e,i)=>{const p=t+u32(e.off)+i*8,d=u32(p+4);return d?u32(p)/d:0};
+  const out={},i0=ifd(t+u32(t+4));
+  try{if(i0[0x8769]){const ex=ifd(t+u32(i0[0x8769].off));if(ex[0x9003])out.dt=str(ex[0x9003])}if(!out.dt&&i0[0x132])out.dt=str(i0[0x132])}catch{}
+  try{if(i0[0x8825]){const g=ifd(t+u32(i0[0x8825].off));if(g[2]&&g[4]){const dms=e=>rat(e,0)+rat(e,1)/60+rat(e,2)/3600;let la=dms(g[2]),lo=dms(g[4]);if(g[1]&&v.getUint8(g[1].off)===83)la=-la;if(g[3]&&v.getUint8(g[3].off)===87)lo=-lo;if(la||lo){out.lat=+la.toFixed(6);out.lng=+lo.toFixed(6)}}}}catch{}
+  if(out.dt){const m=out.dt.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);out.t=m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime():null}
+  return out;
+}
+async function shrink(file,max,q){
+  const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}).catch(()=>createImageBitmap(file));
+  const s=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+  c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('圖片處理失敗')),'image/jpeg',q));
+}
+
+/* ---------- 拍照 → 命名 ---------- */
+let camMode=false,queue=[],cur=null,nGroup='',nextGroup='';
+$('shootBtn').onclick=()=>{locate();camMode=true;if(!S.site)return openSite(()=>$('camIn').click());$('camIn').click()};
+$('pickBtn').onclick=()=>{camMode=false;if(!S.site)return openSite(()=>$('galIn').click());$('galIn').click()};
+for(const id of ['camIn','galIn'])$(id).onchange=e=>{queue.push(...[...e.target.files].map(f=>Object.assign(f,{_cam:id==='camIn'})));e.target.value='';if(!cur)nextInQueue()};
+async function nextInQueue(){
+  const file=queue.shift();if(!file){cur=null;return}
+  const total=queue.length;
+  const ex=await readExif(file);
+  const t=ex.t||file.lastModified||Date.now();
+  const cam=!!file._cam;
+  if(cam&&!ex.lat&&fix&&Date.now()-fix.t<180000)Object.assign(ex,{lat:fix.lat,lng:fix.lng,acc:fix.acc});
+  if(cam&&!ex.t)ex.t=Date.now();
+  cur={file,ex,t,cam,url:URL.createObjectURL(file)};
+  $('nPrev').src=cur.url;
+  $('nTitle').textContent=total?`替這張照片命名（還有 ${total} 張）`:'替這張照片命名';
+  showMeta();
+  $('nName').value='';$('nNewGroup').value='';
+  nGroup=nextGroup;nextGroup='';
+  drawGroupChips($('nGroups'),nGroup,g=>{nGroup=g;$('nNewRow').classList.toggle('hidden',g!=='__new');if(g==='__new')$('nNewGroup').focus()});
+  $('nNewRow').classList.toggle('hidden',nGroup!=='__new');
+  $('dName').showModal();
+  setTimeout(()=>$('nName').focus(),150);
+}
+function showMeta(){const ex=cur.ex;$('nMeta').innerHTML=`<span>${esc(S.site)}</span><span>${tlabel(cur.t)}</span>`+(ex.lat!=null?`<a href="https://www.google.com/maps?q=${ex.lat},${ex.lng}" target="_blank" rel="noopener">GPS ${ex.lat.toFixed(5)}, ${ex.lng.toFixed(5)}${ex.acc?`（±${ex.acc}m）`:''}</a>`:`<span>${cur.cam?'正在取得定位…（沒有的話請允許位置權限）':'這張照片沒有 GPS'}</span>`)}
+function drawGroupChips(box,selected,onPick,withNone=true){
+  const gs=groups().filter(g=>g.site===S.site).sort((a,b)=>(b.usedAt||0)-(a.usedAt||0));
+  const opts=[...(withNone?[['','不加入']]:[]),...gs.map(g=>[g.id,g.name]),['__new','＋ 新建群組']];
+  box.innerHTML=opts.map(([id,n])=>`<button type="button" class="chip${id==='__new'?' new':''}" data-g="${esc(id)}" aria-pressed="${id===selected}">${esc(n)}</button>`).join('');
+  box.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;for(const x of box.children)x.setAttribute('aria-pressed',x===b);onPick(b.dataset.g)};
+}
+async function ensureGroup(sel,nameInput){
+  if(sel!=='__new')return sel;
+  const name=nameInput.value.trim();if(!name)return '';
+  const g={id:'g'+uid(),kind:'group',name,site:S.site,createdAt:Date.now(),usedAt:Date.now()};
+  await Store.put(g);return g.id;
+}
+const nextView=gid=>gid?Math.max(0,...photos().filter(p=>p.groupId===gid).map(p=>p.view||0))+1:null;
+$('nSkip').onclick=()=>{URL.revokeObjectURL(cur.url);$('dName').close();nextInQueue()};
+$('fName').onsubmit=async e=>{
+  e.preventDefault();
+  const c=cur,name=$('nName').value.trim()||'未命名';
+  let gid='';
+  try{gid=await ensureGroup(nGroup,$('nNewGroup'))}catch(err){toast('群組建立失敗：'+(err.message||err.code))}
+  $('dName').close();
+  const rec={id:'p'+uid(),kind:'photo',name,site:S.site,groupId:gid||null,view:nextView(gid),takenAt:c.t,lat:c.ex.lat??null,lng:c.ex.lng??null,createdAt:Date.now()};
+  if(gid){const g=S.items.get(gid);if(g)Store.put({...g,usedAt:Date.now()}).catch(()=>{})}
+  savePhoto(rec,c.file,c.url);
+  if(gid&&!queue.length)toast(`已存入「${S.items.get(gid)?.name||'群組'}」`,'同群組再拍一張',()=>{nextGroup=gid;$('camIn').click()});
+  else if(!queue.length)toast('已儲存');
+  nextInQueue();
+};
+async function savePhoto(rec,file,previewUrl){
+  const p={rec,state:'處理中'};S.pending.set(rec.id,p);S.urls.set(rec.id+'f',previewUrl);S.urls.set(rec.id+'t',previewUrl);render();
+  try{
+    const [big,tb]=await Promise.all([shrink(file,2560,.88),shrink(file,480,.75)]);
+    p.state='上傳中';render();
+    await Store.upload(rec,big,tb);
+    if(S.mode==='local'){S.urls.set(rec.id+'f',URL.createObjectURL(big));S.urls.set(rec.id+'t',URL.createObjectURL(tb))}
+    else{S.urls.delete(rec.id+'f');S.urls.delete(rec.id+'t')}
+    await Store.put(rec);S.pending.delete(rec.id);render();
+  }catch(err){
+    p.state='失敗';render();
+    toast('「'+rec.name+'」沒存成功：'+(err.message||err.code||'未知錯誤'),'重試',()=>{S.pending.delete(rec.id);savePhoto(rec,file,previewUrl)});
+  }
+}
+
+/* ---------- 列表 ---------- */
+function render(){
+  $('siteName').textContent=S.site||'選擇工地';
+  const q=S.q.toLowerCase(),all=photos().filter(p=>p.site===S.site),gmap=new Map(groups().map(g=>[g.id,g]));
+  const dates=[...new Set(all.map(p=>dkey(p.takenAt)))].sort().reverse();
+  if(S.date!=='all'&&!dates.includes(S.date))S.date='all';
+  $('dates').innerHTML=[['all',`全部 ${all.length}`],...dates.map(d=>[d,dlabel(d)])].map(([k,l])=>`<button class="chip" data-d="${k}" aria-pressed="${S.date===k}">${esc(l)}</button>`).join('');
+  $('dates').classList.toggle('hidden',!all.length);
+  const vis=all.filter(p=>(S.date==='all'||dkey(p.takenAt)===S.date)&&(!q||p.name.toLowerCase().includes(q)||(gmap.get(p.groupId)?.name||'').toLowerCase().includes(q)));
+  if(!all.length){$('list').innerHTML=emptyHtml();return}
+  if(!vis.length){$('list').innerHTML='<div class="empty"><b>找不到符合的照片</b>換個關鍵字或日期試試</div>';return}
+  // 群組放在其最早一張照片的日期；同一天的未分組照片排在後面
+  const byDate=new Map();
+  const bucket=k=>byDate.get(k)||byDate.set(k,{groups:new Map(),loose:[]}).get(k);
+  const gFirst=new Map();
+  for(const p of vis)if(p.groupId&&gmap.has(p.groupId)){const k=dkey(p.takenAt);if(!gFirst.has(p.groupId)||k<gFirst.get(p.groupId))gFirst.set(p.groupId,k)}
+  for(const p of vis){
+    if(p.groupId&&gmap.has(p.groupId)){const b=bucket(gFirst.get(p.groupId));(b.groups.get(p.groupId)||b.groups.set(p.groupId,[]).get(p.groupId)).push(p)}
+    else bucket(dkey(p.takenAt)).loose.push(p);
+  }
+  $('list').innerHTML=[...byDate.keys()].sort().reverse().map(k=>{
+    const b=byDate.get(k),n=[...b.groups.values()].reduce((s,a)=>s+a.length,0)+b.loose.length;
+    const gh=[...b.groups.entries()].map(([gid,ps])=>{ps.sort((a,b)=>(a.view||0)-(b.view||0)||a.takenAt-b.takenAt);const g=gmap.get(gid);
+      return `<div class="grp"><button class="gh" data-ge="${esc(gid)}"><b>${esc(g.name)}</b><small>${ps.length} 個視角 ・ 編輯</small></button><div class="row">${ps.map(cell).join('')}</div></div>`}).join('');
+    b.loose.sort((a,b)=>b.takenAt-a.takenAt);
+    return `<h2>${dlabel(k)}<small>${n} 張</small></h2>${gh}${b.loose.length?`<div class="grid">${b.loose.map(cell).join('')}</div>`:''}`;
+  }).join('');
+}
+function cell(p){
+  const src=thumb(p);
+  return `<button class="ph" data-p="${esc(p.id)}" ${S.sel?`aria-pressed="${S.sel.has(p.id)}"`:''}>${src?`<img loading="lazy" src="${esc(src)}" alt="">`:'<img alt="">'}${p.view?`<span class="badge">視角 ${p.view}</span>`:''}${p._pending&&!S.sel?`<span class="up">${esc(p._pending)}</span>`:''}<span class="nm">${esc(p.name)}</span></button>`;
+}
+function emptyHtml(){
+  const ic=['<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>','<path d="M4 20h4L19 9l-4-4L4 16z"/>','<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>'];
+  const tx=['拍照','馬上命名','需要時放進群組'];
+  return `<div class="empty"><b>${S.site?esc(S.site)+' 還沒有照片':'先選一個工地'}</b>${S.site?'按下方的「拍照」開始':'按右上角的工地名稱，新增你的第一個工地'}<div class="steps">${tx.map((t,i)=>`<div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ic[i]}</svg>${t}</div>`).join('')}</div></div>`;
+}
+$('dates').onclick=e=>{const b=e.target.closest('[data-d]');if(b){S.date=b.dataset.d;render()}};
+$('q').oninput=e=>{S.q=e.target.value.trim();render()};
+$('list').onclick=e=>{
+  const ge=e.target.closest('[data-ge]');if(ge&&!S.sel)return openGEdit(ge.dataset.ge);
+  const c=e.target.closest('[data-p]');if(!c)return;
+  if(S.sel){const id=c.dataset.p;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);c.setAttribute('aria-pressed',S.sel.has(id));selCount();return}
+  openPhoto(c.dataset.p);
+};
+
+/* ---------- 照片詳細 ---------- */
+let pCur=null,pGroup='',pView=1;
+function openPhoto(id){
+  const p=photos().find(x=>x.id===id);if(!p)return;pCur=p;
+  $('pImg').src=full(p);$('pName').value=p.name;pGroup=p.groupId||'';pView=p.view||1;
+  $('pMeta').innerHTML=`<span>${esc(p.site)}</span><span>${tlabel(p.takenAt)}</span>`+(p.lat!=null?`<a href="https://www.google.com/maps?q=${+p.lat},${+p.lng}" target="_blank" rel="noopener">在地圖上看位置</a>`:'<span>無 GPS</span>')+(p._pending?`<span>${esc(p._pending)}</span>`:'');
+  drawGroupChips($('pGroups'),pGroup,g=>{const was=pGroup;pGroup=g;$('pNewGroup').classList.toggle('hidden',g!=='__new');if(g==='__new')$('pNewGroup').focus();if(g!==was&&g!=='__new')pView=g===p.groupId?(p.view||1):nextView(g)||1;viewRow()});
+  $('pNewGroup').value='';$('pNewGroup').classList.add('hidden');
+  viewRow();arm($('pDel'),'刪除');
+  $('dPhoto').showModal();
+}
+function viewRow(){$('pViewRow').classList.toggle('hidden',!pGroup);$('pView').textContent=pView}
+$('pVm').onclick=()=>{pView=Math.max(1,pView-1);viewRow()};
+$('pVp').onclick=()=>{pView++;viewRow()};
+$('fPhoto').onsubmit=async e=>{
+  e.preventDefault();const p=pCur;if(p._pending){toast('這張還在上傳，稍後再改');return}
+  try{
+    let gid=await ensureGroup(pGroup,$('pNewGroup'));if(pGroup==='__new'&&gid)pView=1;
+    const rec={...p,name:$('pName').value.trim()||'未命名',groupId:gid||null,view:gid?pView:null};delete rec._pending;
+    await Store.put(rec);$('dPhoto').close();render();toast('已更新');
+  }catch(err){toast('儲存失敗：'+(err.message||err.code))}
+};
+$('pDel').onclick=async()=>{
+  const b=$('pDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次確認刪除';return}
+  try{await Store.del(pCur);$('dPhoto').close();render();toast('已刪除')}catch(err){toast('刪除失敗：'+(err.message||err.code))}
+};
+function arm(b,t){delete b.dataset.sure;b.textContent=t}
+
+/* ---------- 群組編輯 ---------- */
+let geId=null;
+function openGEdit(id){geId=id;$('geName').value=S.items.get(id)?.name||'';arm($('geDel'),'刪除群組');$('dGEdit').showModal()}
+$('fGEdit').onsubmit=async e=>{e.preventDefault();const g=S.items.get(geId),n=$('geName').value.trim();if(g&&n&&n!==g.name){try{await Store.put({...g,name:n});render()}catch(err){return toast('儲存失敗：'+(err.message||err.code))}}$('dGEdit').close()};
+$('geDel').onclick=async()=>{
+  const b=$('geDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='確認刪除群組';return}
+  try{for(const p of photos().filter(p=>p.groupId===geId&&!p._pending))await Store.put({...p,groupId:null,view:null});await Store.del(S.items.get(geId));$('dGEdit').close();render();toast('群組已刪除，照片保留')}catch(err){toast('刪除失敗：'+(err.message||err.code))}
+};
+$('geExp').onclick=()=>{$('dGEdit').close();openExport(photos().filter(p=>p.groupId===geId&&!p._pending),'此群組')};
+
+/* ---------- 選取模式 ---------- */
+$('selBtn').onclick=()=>{S.sel=S.sel?null:new Set();selUi()};
+$('sDone').onclick=()=>{S.sel=null;selUi()};
+function selUi(){$('barMain').classList.toggle('hidden',!!S.sel);$('barSel').classList.toggle('hidden',!S.sel);$('selBtn').textContent=S.sel?'取消選取':'選取';arm($('sDel'),'刪除');render();selCount()}
+function selCount(){const n=S.sel?.size||0;$('sGroup').textContent=n?`加入群組（${n}）`:'加入群組'}
+const selected=()=>photos().filter(p=>S.sel?.has(p.id)&&!p._pending);
+let gPick='';
+$('sGroup').onclick=()=>{if(!selected().length)return toast('先點選照片');gPick='';$('gTitle').textContent=`把 ${selected().length} 張放進群組`;drawGroupChips($('gGroups'),'',g=>{gPick=g;$('gNew').classList.toggle('hidden',g!=='__new');if(g==='__new')$('gNew').focus()},false);$('gNew').value='';$('gNew').classList.add('hidden');$('dGroup').showModal()};
+$('fGroup').onsubmit=async e=>{
+  e.preventDefault();if(!gPick)return;
+  try{const gid=await ensureGroup(gPick,$('gNew'));if(!gid)return;let v=nextView(gid);
+    for(const p of selected().sort((a,b)=>a.takenAt-b.takenAt)){if(p.groupId===gid)continue;await Store.put({...p,groupId:gid,view:v++})}
+    $('dGroup').close();S.sel=null;selUi();toast('已加入「'+S.items.get(gid).name+'」')}catch(err){toast('失敗：'+(err.message||err.code))}
+};
+$('sUngroup').onclick=async()=>{const ps=selected().filter(p=>p.groupId);if(!ps.length)return toast('選取的照片都沒有群組');try{for(const p of ps)await Store.put({...p,groupId:null,view:null});S.sel=null;selUi();toast(`已移出 ${ps.length} 張`)}catch(err){toast('失敗：'+(err.message||err.code))}};
+$('sExport').onclick=()=>{const ps=selected();if(!ps.length)return toast('先點選照片');openExport(ps,'選取的照片')};
+$('sDel').onclick=async()=>{const ps=selected();if(!ps.length)return toast('先點選照片');const b=$('sDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent=`確認刪除 ${ps.length} 張`;return}try{for(const p of ps)await Store.del(p);S.sel=null;selUi();toast(`已刪除 ${ps.length} 張`)}catch(err){toast('刪除失敗：'+(err.message||err.code))}};
+
+/* ---------- 工地 ---------- */
+let afterSite=null;
+$('siteBtn').onclick=()=>openSite();
+function openSite(then){
+  afterSite=then||null;
+  const ss=sites();
+  $('siteList').innerHTML=ss.length?ss.map(s=>`<label><input type="radio" name="site" value="${esc(s)}" ${s===S.site?'checked':''}>${esc(s)}<span class="note" style="margin-left:auto">${photos().filter(p=>p.site===s).length} 張</span></label>`).join(''):'<div class="note">還沒有工地，請在下方新增。</div>';
+  $('siteNew').value='';$('dSite').showModal();
+}
+function setSite(s){S.site=s;ls.set('site',s);S.date='all';render();$('dSite').close();const f=afterSite;afterSite=null;f&&f()}
+$('siteList').onchange=e=>{if(e.target.name==='site')setSite(e.target.value)};
+$('fSite').onsubmit=e=>{e.preventDefault();const s=$('siteNew').value.trim();if(s)setSite(s)};
+
+/* ---------- 匯出 ZIP ---------- */
+let expSets=[];
+$('expBtn').onclick=()=>openExport();
+function openExport(preset,label){
+  const all=photos().filter(p=>p.site===S.site&&!p._pending);
+  expSets=preset?[[label,preset]]:[];
+  if(!preset){if(S.date!=='all')expSets.push([dlabel(S.date),all.filter(p=>dkey(p.takenAt)===S.date)]);expSets.push([`${S.site||'此工地'} 全部`,all]);const every=photos().filter(p=>!p._pending);if(sites().length>1)expSets.push(['所有工地',every])}
+  $('expOpts').innerHTML=expSets.map(([l,ps],i)=>`<label><input type="radio" name="exp" value="${i}" ${i?'':'checked'}>${esc(l)}<span class="note" style="margin-left:auto">${ps.length} 張</span></label>`).join('');
+  $('expMsg').textContent='';
+  $('expGo').disabled=false;$('dExp').showModal();
+}
+const clean=s=>String(s).replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'未命名';
+$('fExp').onsubmit=async e=>{
+  e.preventDefault();
+  const i=+(new FormData($('fExp')).get('exp')??0),ps=(expSets[i]||[])[1]||[];
+  if(!ps.length)return($('expMsg').textContent='沒有照片可以匯出');
+  if(!self.JSZip)return($('expMsg').textContent='壓縮元件還在載入，請稍候再試');
+  $('expGo').disabled=true;
+  try{
+    const zip=new JSZip(),gmap=new Map(groups().map(g=>[g.id,g])),used=new Set();
+    const rows=[['檔名','工地','日期時間','群組','視角','名稱','緯度','經度']];
+    let n=0;
+    for(const p of [...ps].sort((a,b)=>a.takenAt-b.takenAt)){
+      $('expMsg').textContent=`打包中 ${++n}/${ps.length}…`;
+      const g=gmap.get(p.groupId),d=dkey(p.takenAt);
+      let base=[d,g&&clean(g.name),g&&p.view&&('視角'+p.view),clean(p.name)].filter(Boolean).join('_'),f=`${clean(p.site)}/${d}/${base}.jpg`,k=2;
+      while(used.has(f))f=`${clean(p.site)}/${d}/${base}(${k++}).jpg`;used.add(f);
+      zip.file(f,await Store.blob(p));
+      rows.push([f,p.site,tlabel(p.takenAt),g?.name||'',p.view||'',p.name,p.lat??'',p.lng??'']);
+    }
+    zip.file('照片清單.csv','\ufeff'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n'));
+    $('expMsg').textContent='壓縮中…';
+    const blob=await zip.generateAsync({type:'blob'});
+    const now=new Date(),name=`工地照片_${clean(expSets[i][0])}_${dkey(now)}.zip`;
+    const file=new File([blob],name,{type:'application/zip'});
+    if(navigator.canShare?.({files:[file]})&&$('expShare').checked){await navigator.share({files:[file],title:name})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
+    $('dExp').close();toast($('expShare').checked?'已開啟分享':'ZIP 已存到「下載」資料夾');
+  }catch(err){
+    const c=err?.code;
+    $('expMsg').textContent=err?.name==='AbortError'?'已取消分享':'匯出失敗：'+(err?.message||c||'未知錯誤');
+  }finally{$('expGo').disabled=false}
+};
+
+/* ---------- 語音輸入 ---------- */
+let dictTarget=null;
+function setupDict(){
+  document.querySelectorAll('.mic').forEach(b=>b.classList.toggle('hidden',!dict));
+  if(!dict)return;
+  dict.onPartial(({text})=>{if(dictTarget)document.querySelector(`[data-p="${dictTarget}"]`).textContent=text});
+  dict.onFinal(({text})=>{if(!dictTarget)return;const i=$(dictTarget);i.value=(i.value?i.value+' ':'')+text.replace(/[。．.]$/,'');document.querySelector(`[data-p="${dictTarget}"]`).textContent=''});
+  dict.onState(({state})=>{const on=state==='listening';document.querySelectorAll('.mic').forEach(b=>b.dataset.on=on&&b.dataset.for===dictTarget);if(!on)document.querySelectorAll('.partial').forEach(p=>p.textContent='')});
+}
+document.querySelectorAll('.mic').forEach(b=>{b.classList.add('hidden');b.onclick=()=>{
+  if(!dict)return;
+  if(b.dataset.on==='true'){dict.stop().catch(()=>{});return}
+  dictTarget=b.dataset.for;
+  dict.start().catch(err=>{if(err?.code==='not_granted')toast('沒有麥克風權限，請用鍵盤輸入')});
+}});
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(dict&&dictTarget)dict.stop().catch(()=>{})});
+
+/* ---------- 其他 ---------- */
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+let tT;
+function toast(msg,act,fn){
+  $('tMsg').textContent=msg;const a=$('tAct');a.classList.toggle('hidden',!act);a.textContent=act||'';a.onclick=()=>{$('toast').classList.add('hidden');fn()};
+  $('toast').classList.remove('hidden');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.add('hidden'),act?7000:2500);
+}
+
+boot();
+}
+</script>
+</body>
+</html>
